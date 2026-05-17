@@ -1,0 +1,1773 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no, viewport-fit=cover">
+    <title>🏠 AR Склад - Найди что угодно!</title>
+    <link href="https://fonts.googleapis.com/css2?family=Montserrat:wght@300;400;500;600;700;800;900&family=Nunito:wght@300;400;600;700;800;900&family=Pacifico&display=swap" rel="stylesheet">
+    <style>
+        :root {
+            --bg: #0a0a0f;
+            --surface: #1a1a2e;
+            --surface2: #16213e;
+            --accent: #ff6b9d;
+            --accent2: #c44dff;
+            --accent3: #00e5ff;
+            --gold: #ffd700;
+            --text: #f0f0f5;
+            --text2: #b0b0c0;
+            --danger: #ff3860;
+            --success: #23d160;
+            --radius: 22px;
+            --radius-sm: 14px;
+            --shadow-lg: 0 20px 60px rgba(0, 0, 0, 0.5);
+            --shadow-glow: 0 0 40px rgba(196, 77, 255, 0.4);
+            --glass: rgba(26, 26, 46, 0.75);
+            --glass-border: rgba(255, 255, 255, 0.1);
+        }
+
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            -webkit-tap-highlight-color: transparent;
+            -webkit-user-select: none;
+            user-select: none;
+        }
+
+        body {
+            font-family: 'Nunito', 'Montserrat', sans-serif;
+            background: var(--bg);
+            color: var(--text);
+            overflow: hidden;
+            height: 100vh;
+            height: 100dvh;
+            width: 100vw;
+            position: relative;
+            touch-action: manipulation;
+            background-image:
+                radial-gradient(ellipse at 20% 20%, rgba(196, 77, 255, 0.15) 0%, transparent 50%),
+                radial-gradient(ellipse at 80% 70%, rgba(0, 229, 255, 0.1) 0%, transparent 50%),
+                radial-gradient(ellipse at 50% 50%, rgba(255, 107, 157, 0.08) 0%, transparent 60%);
+        }
+
+        /* Анимированный фон с частицами */
+        .particles-bg {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            pointer-events: none;
+            z-index: 0;
+        }
+        .particle {
+            position: absolute;
+            border-radius: 50%;
+            animation: floatUp linear infinite;
+            opacity: 0;
+        }
+        @keyframes floatUp {
+            0% {
+                transform: translateY(100vh) scale(0);
+                opacity: 0;
+            }
+            10% {
+                opacity: 1;
+            }
+            80% {
+                opacity: 0.6;
+            }
+            100% {
+                transform: translateY(-10vh) scale(1.5);
+                opacity: 0;
+            }
+        }
+        @keyframes pulse {
+            0%,
+            100% {
+                transform: scale(1);
+            }
+            50% {
+                transform: scale(1.08);
+            }
+        }
+        @keyframes shimmer {
+            0% {
+                background-position: -200% center;
+            }
+            100% {
+                background-position: 200% center;
+            }
+        }
+        @keyframes bounceIn {
+            0% {
+                transform: scale(0.3);
+                opacity: 0;
+            }
+            50% {
+                transform: scale(1.05);
+            }
+            70% {
+                transform: scale(0.95);
+            }
+            100% {
+                transform: scale(1);
+                opacity: 1;
+            }
+        }
+        @keyframes wiggle {
+            0%,
+            100% {
+                transform: rotate(0);
+            }
+            25% {
+                transform: rotate(-5deg);
+            }
+            75% {
+                transform: rotate(5deg);
+            }
+        }
+        @keyframes glowPulse {
+            0%,
+            100% {
+                box-shadow: 0 0 20px rgba(255, 107, 157, 0.4), 0 0 60px rgba(196, 77, 255, 0.2);
+            }
+            50% {
+                box-shadow: 0 0 40px rgba(255, 107, 157, 0.8), 0 0 100px rgba(196, 77, 255, 0.5),
+                    0 0 140px rgba(0, 229, 255, 0.3);
+            }
+        }
+        @keyframes scanLine {
+            0% {
+                top: -5%;
+            }
+            100% {
+                top: 105%;
+            }
+        }
+
+        .app-container {
+            position: relative;
+            z-index: 1;
+            height: 100vh;
+            height: 100dvh;
+            width: 100%;
+            max-width: 480px;
+            margin: 0 auto;
+            display: flex;
+            flex-direction: column;
+            overflow: hidden;
+        }
+
+        /* Шапка */
+        .header {
+            padding: 16px 20px;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            z-index: 10;
+            background: var(--glass);
+            backdrop-filter: blur(20px);
+            -webkit-backdrop-filter: blur(20px);
+            border-bottom: 1px solid var(--glass-border);
+            flex-shrink: 0;
+        }
+        .header .logo {
+            font-family: 'Pacifico', cursive;
+            font-size: 1.5rem;
+            background: linear-gradient(135deg, var(--accent), var(--accent2), var(--accent3));
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            background-clip: text;
+            letter-spacing: 1px;
+        }
+        .header .badge {
+            font-size: 0.7rem;
+            padding: 6px 14px;
+            border-radius: 20px;
+            background: var(--surface2);
+            border: 1px solid var(--glass-border);
+            font-weight: 700;
+            letter-spacing: 0.5px;
+            display: flex;
+            align-items: center;
+            gap: 6px;
+            cursor: pointer;
+            transition: all 0.3s;
+        }
+        .header .badge:active {
+            transform: scale(0.94);
+            background: var(--accent);
+        }
+        .header .badge.manager-active {
+            background: var(--accent);
+            border-color: var(--accent);
+            animation: glowPulse 2s infinite;
+        }
+
+        /* Основной контент */
+        .main-content {
+            flex: 1;
+            overflow-y: auto;
+            overflow-x: hidden;
+            padding: 16px;
+            display: flex;
+            flex-direction: column;
+            gap: 16px;
+            -webkit-overflow-scrolling: touch;
+            scroll-behavior: smooth;
+        }
+        .main-content::-webkit-scrollbar {
+            width: 3px;
+        }
+        .main-content::-webkit-scrollbar-thumb {
+            background: var(--accent2);
+            border-radius: 10px;
+        }
+
+        /* Карточки */
+        .card {
+            background: var(--glass);
+            backdrop-filter: blur(16px);
+            -webkit-backdrop-filter: blur(16px);
+            border: 1px solid var(--glass-border);
+            border-radius: var(--radius);
+            padding: 20px;
+            box-shadow: var(--shadow-lg);
+            transition: all 0.3s;
+            animation: bounceIn 0.5s ease-out;
+        }
+        .card h2 {
+            font-weight: 800;
+            font-size: 1.3rem;
+            margin-bottom: 12px;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            letter-spacing: -0.3px;
+        }
+        .card h3 {
+            font-weight: 700;
+            font-size: 1rem;
+            margin-bottom: 8px;
+            color: var(--text2);
+        }
+
+        /* Кнопки */
+        .btn {
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            gap: 8px;
+            padding: 14px 24px;
+            border-radius: 30px;
+            font-weight: 700;
+            font-size: 0.95rem;
+            letter-spacing: 0.5px;
+            border: none;
+            cursor: pointer;
+            transition: all 0.25s;
+            font-family: inherit;
+            position: relative;
+            overflow: hidden;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+        }
+        .btn:active {
+            transform: scale(0.93);
+        }
+        .btn-primary {
+            background: linear-gradient(135deg, var(--accent), var(--accent2));
+            color: #fff;
+            box-shadow: 0 8px 30px rgba(196, 77, 255, 0.4);
+        }
+        .btn-primary:hover {
+            box-shadow: 0 12px 40px rgba(196, 77, 255, 0.6);
+        }
+        .btn-outline {
+            background: transparent;
+            border: 2px solid var(--accent2);
+            color: var(--accent2);
+        }
+        .btn-sm {
+            padding: 8px 16px;
+            font-size: 0.8rem;
+            border-radius: 20px;
+        }
+        .btn-icon {
+            width: 44px;
+            height: 44px;
+            border-radius: 50%;
+            padding: 0;
+            font-size: 1.3rem;
+        }
+        .btn-success {
+            background: var(--success);
+            color: #fff;
+            box-shadow: 0 8px 25px rgba(35, 209, 96, 0.4);
+        }
+        .btn-danger {
+            background: var(--danger);
+            color: #fff;
+        }
+
+        /* Инпуты */
+        .input-group {
+            display: flex;
+            flex-direction: column;
+            gap: 6px;
+            margin-bottom: 12px;
+        }
+        .input-group label {
+            font-weight: 700;
+            font-size: 0.85rem;
+            color: var(--text2);
+            letter-spacing: 0.5px;
+            display: flex;
+            align-items: center;
+            gap: 6px;
+        }
+        .input-field {
+            padding: 14px 18px;
+            border-radius: var(--radius-sm);
+            border: 2px solid var(--glass-border);
+            background: rgba(255, 255, 255, 0.04);
+            color: var(--text);
+            font-size: 1rem;
+            font-family: inherit;
+            transition: all 0.3s;
+            outline: none;
+            width: 100%;
+        }
+        .input-field:focus {
+            border-color: var(--accent2);
+            box-shadow: 0 0 25px rgba(196, 77, 255, 0.25);
+            background: rgba(255, 255, 255, 0.07);
+        }
+
+        /* Сетка товаров */
+        .product-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(130px, 1fr));
+            gap: 12px;
+        }
+        .product-chip {
+            background: var(--surface2);
+            border-radius: var(--radius-sm);
+            padding: 14px 10px;
+            text-align: center;
+            cursor: pointer;
+            border: 2px solid transparent;
+            transition: all 0.3s;
+            position: relative;
+            overflow: hidden;
+        }
+        .product-chip:active {
+            transform: scale(0.94);
+            border-color: var(--accent2);
+            box-shadow: var(--shadow-glow);
+        }
+        .product-chip .emoji {
+            font-size: 2.5rem;
+            display: block;
+            animation: wiggle 3s ease-in-out infinite;
+        }
+        .product-chip .name {
+            font-weight: 700;
+            font-size: 0.9rem;
+            margin-top: 4px;
+            color: var(--text);
+        }
+        .product-chip .zone-tag {
+            font-size: 0.7rem;
+            color: var(--accent3);
+            font-weight: 600;
+        }
+        .product-chip.selected {
+            border-color: var(--accent) !important;
+            box-shadow: var(--shadow-glow);
+            animation: glowPulse 1.5s infinite;
+        }
+
+        /* 3D комната */
+        .room-container {
+            width: 100%;
+            height: 280px;
+            border-radius: var(--radius);
+            overflow: hidden;
+            border: 2px solid var(--glass-border);
+            position: relative;
+            background: #0d0d1a;
+            cursor: grab;
+        }
+        .room-container:active {
+            cursor: grabbing;
+        }
+        .room-container canvas {
+            display: block;
+        }
+        .room-label {
+            position: absolute;
+            bottom: 12px;
+            left: 50%;
+            transform: translateX(-50%);
+            background: var(--glass);
+            padding: 8px 16px;
+            border-radius: 20px;
+            font-weight: 700;
+            font-size: 0.8rem;
+            pointer-events: none;
+            z-index: 5;
+            border: 1px solid var(--glass-border);
+            color: var(--accent3);
+        }
+
+        /* AR режим */
+        .ar-overlay {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            z-index: 100;
+            background: #000;
+            display: none;
+            flex-direction: column;
+            pointer-events: all;
+        }
+        .ar-overlay.active {
+            display: flex;
+        }
+        .ar-camera {
+            flex: 1;
+            position: relative;
+            overflow: hidden;
+        }
+        .ar-camera video {
+            width: 100%;
+            height: 100%;
+            object-fit: cover;
+            position: absolute;
+            top: 0;
+            left: 0;
+        }
+        .ar-camera canvas {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            pointer-events: none;
+            z-index: 5;
+        }
+        .ar-hud {
+            position: absolute;
+            top: 20px;
+            left: 20px;
+            right: 20px;
+            z-index: 10;
+            display: flex;
+            justify-content: space-between;
+            align-items: flex-start;
+            pointer-events: none;
+        }
+        .ar-compass {
+            width: 80px;
+            height: 80px;
+            border-radius: 50%;
+            background: var(--glass);
+            backdrop-filter: blur(20px);
+            border: 2px solid var(--glass-border);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            position: relative;
+            box-shadow: var(--shadow-lg);
+        }
+        .ar-compass-arrow {
+            font-size: 2rem;
+            transition: transform 0.3s;
+            color: var(--accent);
+        }
+        .ar-distance {
+            background: var(--glass);
+            backdrop-filter: blur(20px);
+            border: 2px solid var(--glass-border);
+            border-radius: 30px;
+            padding: 10px 18px;
+            font-weight: 800;
+            font-size: 1.1rem;
+            box-shadow: var(--shadow-lg);
+            color: var(--accent3);
+        }
+        .ar-found-indicator {
+            position: absolute;
+            bottom: 40px;
+            left: 50%;
+            transform: translateX(-50%);
+            z-index: 10;
+            padding: 16px 28px;
+            border-radius: 40px;
+            font-weight: 800;
+            font-size: 1.2rem;
+            background: var(--success);
+            color: #fff;
+            animation: glowPulse 0.8s infinite;
+            display: none;
+            pointer-events: none;
+            box-shadow: 0 0 60px rgba(35, 209, 96, 0.8);
+            letter-spacing: 1px;
+        }
+        .ar-found-indicator.show {
+            display: block;
+            animation: bounceIn 0.5s ease-out, glowPulse 0.8s infinite;
+        }
+        .ar-close {
+            position: absolute;
+            top: 16px;
+            right: 16px;
+            z-index: 20;
+            width: 48px;
+            height: 48px;
+            border-radius: 50%;
+            background: var(--danger);
+            border: none;
+            color: #fff;
+            font-size: 1.4rem;
+            cursor: pointer;
+            box-shadow: var(--shadow-lg);
+            pointer-events: all;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+        .ar-scan-line {
+            position: absolute;
+            left: 10%;
+            width: 80%;
+            height: 3px;
+            background: linear-gradient(90deg, transparent, var(--accent3), transparent);
+            z-index: 6;
+            pointer-events: none;
+            animation: scanLine 2s linear infinite;
+            border-radius: 10px;
+            box-shadow: 0 0 20px var(--accent3);
+        }
+
+        /* Поиск */
+        .search-container {
+            position: relative;
+        }
+        .search-container .input-field {
+            padding-left: 50px;
+            font-size: 1.1rem;
+            font-weight: 600;
+        }
+        .search-icon {
+            position: absolute;
+            left: 16px;
+            top: 50%;
+            transform: translateY(-50%);
+            font-size: 1.4rem;
+            z-index: 2;
+            pointer-events: none;
+        }
+        .search-results {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 10px;
+            margin-top: 8px;
+        }
+        .search-result-item {
+            padding: 10px 16px;
+            border-radius: 25px;
+            background: var(--surface2);
+            cursor: pointer;
+            font-weight: 700;
+            border: 2px solid transparent;
+            transition: all 0.3s;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            font-size: 0.9rem;
+        }
+        .search-result-item:active {
+            border-color: var(--accent);
+            background: var(--accent);
+            transform: scale(0.95);
+        }
+
+        /* Скрытые экраны */
+        .screen {
+            display: none;
+            flex: 1;
+            flex-direction: column;
+            overflow: hidden;
+        }
+        .screen.active {
+            display: flex;
+        }
+
+        /* Превью фото */
+        .photo-preview {
+            width: 100%;
+            height: 140px;
+            border-radius: var(--radius-sm);
+            background: var(--surface2);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 4rem;
+            border: 2px dashed var(--glass-border);
+            cursor: pointer;
+            transition: all 0.3s;
+            overflow: hidden;
+            position: relative;
+        }
+        .photo-preview img {
+            width: 100%;
+            height: 100%;
+            object-fit: cover;
+            position: absolute;
+            top: 0;
+            left: 0;
+        }
+        .photo-preview:active {
+            border-color: var(--accent2);
+        }
+
+        /* Toast */
+        .toast {
+            position: fixed;
+            bottom: 30px;
+            left: 50%;
+            transform: translateX(-50%) translateY(120px);
+            background: var(--surface);
+            border: 1px solid var(--accent2);
+            padding: 14px 24px;
+            border-radius: 30px;
+            font-weight: 700;
+            z-index: 200;
+            transition: transform 0.4s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+            box-shadow: var(--shadow-lg);
+            pointer-events: none;
+        }
+        .toast.show {
+            transform: translateX(-50%) translateY(0);
+        }
+
+        @media (max-width: 380px) {
+            .header .logo {
+                font-size: 1.2rem;
+            }
+            .card {
+                padding: 14px;
+            }
+            .btn {
+                padding: 12px 18px;
+                font-size: 0.85rem;
+            }
+            .room-container {
+                height: 220px;
+            }
+        }
+    </style>
+</head>
+<body>
+
+    <!-- Фон с частицами -->
+    <div class="particles-bg" id="particlesBg"></div>
+
+    <!-- AR Оверлей -->
+    <div class="ar-overlay" id="arOverlay">
+        <div class="ar-camera" id="arCamera">
+            <video id="arVideo" autoplay playsinline muted></video>
+            <canvas id="arCanvas"></canvas>
+            <div class="ar-scan-line"></div>
+            <div class="ar-hud">
+                <div class="ar-compass">
+                    <span class="ar-compass-arrow" id="arCompassArrow">⬆️</span>
+                </div>
+                <div class="ar-distance" id="arDistance">📏 ~3.2м</div>
+            </div>
+            <div class="ar-found-indicator" id="arFoundIndicator">🎯 НАЙДЕН! 🎉</div>
+        </div>
+        <button class="ar-close" id="arClose">✕</button>
+    </div>
+
+    <!-- Основное приложение -->
+    <div class="app-container" id="appContainer">
+        <!-- Шапка -->
+        <div class="header">
+            <span class="logo">✨ AR-Find</span>
+            <span class="badge" id="roleBadge" onclick="toggleRole()">👔 Менеджер</span>
+        </div>
+
+        <!-- Экран менеджера -->
+        <div class="screen active" id="managerScreen">
+            <div class="main-content" id="managerContent">
+                <!-- Добавление товара -->
+                <div class="card" style="animation: bounceIn 0.6s ease-out;">
+                    <h2>📸 Добавить товар</h2>
+                    <div class="photo-preview" id="photoPreview" onclick="document.getElementById('photoInput').click()">
+                        <span id="photoPlaceholder">🖼️</span>
+                        <img id="photoImg" style="display:none;" alt="preview">
+                    </div>
+                    <input type="file" id="photoInput" accept="image/*" capture="environment" style="display:none;" onchange="handlePhotoUpload(event)">
+                    <div class="input-group" style="margin-top:12px;">
+                        <label>🏷️ Название товара</label>
+                        <input type="text" class="input-field" id="productName" placeholder="Например: Чайник 🔥">
+                    </div>
+                    <button class="btn btn-primary" onclick="addProduct()" style="width:100%;">
+                        ➕ Добавить товар
+                    </button>
+                </div>
+
+                <!-- 3D комната -->
+                <div class="card" style="animation: bounceIn 0.7s ease-out;">
+                    <h2>🏠 3D Комната <span style="font-size:0.7rem;color:var(--text2);">(вращай пальцем!)</span></h2>
+                    <div class="room-container" id="roomContainer">
+                        <div class="room-label">🪄 Коснись зоны для размещения товара</div>
+                    </div>
+                    <p style="font-size:0.75rem;color:var(--text2);margin-top:8px;text-align:center;">
+                        👆 Выбери товар ниже, затем коснись зоны в комнате
+                    </p>
+                    <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:6px;" id="zoneBtns">
+                        <button class="btn btn-sm btn-outline zone-btn" data-zone="zone_a">🟢 Зона А (полка)</button>
+                        <button class="btn btn-sm btn-outline zone-btn" data-zone="zone_b">🔵 Зона Б (стол)</button>
+                        <button class="btn btn-sm btn-outline zone-btn" data-zone="zone_c">🟣 Зона В (шкаф)</button>
+                        <button class="btn btn-sm btn-outline zone-btn" data-zone="zone_d">🟡 Зона Г (угол)</button>
+                    </div>
+                </div>
+
+                <!-- Список товаров -->
+                <div class="card" style="animation: bounceIn 0.8s ease-out;">
+                    <h2>📦 Мои товары</h2>
+                    <div class="product-grid" id="productGrid">
+                        <p style="color:var(--text2);font-size:0.85rem;">😴 Пока пусто... Добавь первый товар!</p>
+                    </div>
+                    <p style="font-size:0.7rem;color:var(--text2);margin-top:6px;">
+                        💡 Выбери товар и зону чтобы разместить его в 3D комнате
+                    </p>
+                </div>
+            </div>
+        </div>
+
+        <!-- Экран клиента -->
+        <div class="screen" id="clientScreen">
+            <div class="main-content" id="clientContent">
+                <!-- Поиск -->
+                <div class="card" style="animation: bounceIn 0.5s ease-out;">
+                    <h2>🔍 Поиск товара</h2>
+                    <div class="search-container">
+                        <span class="search-icon">🔎</span>
+                        <input type="text" class="input-field" id="searchInput" placeholder="Что ищем? Чайник..."
+                        oninput="searchProducts()">
+                    </div>
+                    <div class="search-results" id="searchResults"></div>
+                </div>
+
+                <!-- Инфо о выбранном -->
+                <div class="card" id="selectedProductCard" style="display:none; animation: bounceIn 0.5s ease-out;">
+                    <h2>🎯 Выбран: <span id="selectedProductName"></span></h2>
+                    <div style="text-align:center;font-size:5rem;" id="selectedProductEmoji">📦</div>
+                    <p style="text-align:center;color:var(--accent3);font-weight:700;" id="selectedProductZone"></p>
+                    <button class="btn btn-primary" onclick="startAR()" style="width:100%;margin-top:8px;">
+                        📱 Запустить AR-навигацию
+                    </button>
+                </div>
+
+                <!-- Быстрые подсказки -->
+                <div class="card" style="animation: bounceIn 0.7s ease-out;">
+                    <h2>💡 Популярное</h2>
+                    <div class="product-grid" id="popularGrid">
+                        <div class="product-chip" onclick="quickSearch('Чайник')">
+                            <span class="emoji">🫖</span><span class="name">Чайник</span>
+                        </div>
+                        <div class="product-chip" onclick="quickSearch('Кружка')">
+                            <span class="emoji">☕</span><span class="name">Кружка</span>
+                        </div>
+                        <div class="product-chip" onclick="quickSearch('Лампа')">
+                            <span class="emoji">💡</span><span class="name">Лампа</span>
+                        </div>
+                        <div class="product-chip" onclick="quickSearch('Книга')">
+                            <span class="emoji">📚</span><span class="name">Книга</span>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Toast -->
+    <div class="toast" id="toast"></div>
+
+    <!-- Three.js -->
+    <script type="importmap">
+        {
+            "imports": {
+                "three": "https://unpkg.com/three@0.160.0/build/three.module.js",
+                "three/addons/": "https://unpkg.com/three@0.160.0/examples/jsm/"
+            }
+        }
+    </script>
+
+    <script type="module">
+        import * as THREE from 'three';
+        import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
+
+        // ============ ГЛОБАЛЬНОЕ СОСТОЯНИЕ ============
+        let currentRole = 'manager'; // 'manager' | 'client'
+        let products = JSON.parse(localStorage.getItem('ar_find_products') || '[]');
+        let selectedProductForZone = null;
+        let activeZone = 'zone_a';
+        let arTargetProduct = null;
+        let arActive = false;
+        let deviceOrientation = { alpha: 0, beta: 0, gamma: 0 };
+        let arAnimationId = null;
+        let arVideoStream = null;
+
+        // ============ ЧАСТИЦЫ ФОНА ============
+        function createParticles() {
+            const container = document.getElementById('particlesBg');
+            const colors = ['#ff6b9d', '#c44dff', '#00e5ff', '#ffd700', '#23d160', '#ff9f43'];
+            for (let i = 0; i < 35; i++) {
+                const particle = document.createElement('div');
+                particle.className = 'particle';
+                const size = Math.random() * 8 + 3;
+                particle.style.width = size + 'px';
+                particle.style.height = size + 'px';
+                particle.style.left = Math.random() * 100 + '%';
+                particle.style.background = colors[Math.floor(Math.random() * colors.length)];
+                particle.style.animationDuration = Math.random() * 12 + 8 + 's';
+                particle.style.animationDelay = Math.random() * 10 + 's';
+                particle.style.boxShadow = `0 0 ${size*3}px ${particle.style.background}`;
+                container.appendChild(particle);
+            }
+        }
+        createParticles();
+
+        // ============ TOAST ============
+        function showToast(msg) {
+            const toast = document.getElementById('toast');
+            toast.textContent = msg;
+            toast.classList.add('show');
+            clearTimeout(toast._timeout);
+            toast._timeout = setTimeout(() => toast.classList.remove('show'), 2200);
+        }
+
+        // ============ ПЕРЕКЛЮЧЕНИЕ РОЛИ ============
+        window.toggleRole = function() {
+            currentRole = currentRole === 'manager' ? 'client' : 'manager';
+            const badge = document.getElementById('roleBadge');
+            const managerScreen = document.getElementById('managerScreen');
+            const clientScreen = document.getElementById('clientScreen');
+
+            if (currentRole === 'manager') {
+                badge.textContent = '👔 Менеджер';
+                badge.classList.add('manager-active');
+                managerScreen.classList.add('active');
+                clientScreen.classList.remove('active');
+                renderProductGrid();
+                updateRoomMarkers();
+            } else {
+                badge.textContent = '🛒 Клиент';
+                badge.classList.remove('manager-active');
+                managerScreen.classList.remove('active');
+                clientScreen.classList.add('active');
+                document.getElementById('searchInput').value = '';
+                document.getElementById('searchResults').innerHTML = '';
+                document.getElementById('selectedProductCard').style.display = 'none';
+                renderPopularGrid();
+            }
+            saveData();
+        };
+
+        // ============ РАБОТА С ФОТО ============
+        let uploadedPhotoData = null;
+        window.handlePhotoUpload = function(event) {
+            const file = event.target.files[0];
+            if (!file) return;
+            const reader = new FileReader();
+            reader.onload = function(e) {
+                uploadedPhotoData = e.target.result;
+                const img = document.getElementById('photoImg');
+                const placeholder = document.getElementById('photoPlaceholder');
+                img.src = uploadedPhotoData;
+                img.style.display = 'block';
+                placeholder.style.display = 'none';
+                showToast('📸 Фото загружено!');
+            };
+            reader.readAsDataURL(file);
+        };
+
+        // ============ ДОБАВЛЕНИЕ ТОВАРА ============
+        window.addProduct = function() {
+            const nameInput = document.getElementById('productName');
+            const name = nameInput.value.trim();
+            if (!name) { showToast('⚠️ Введи название!'); return; }
+            if (!uploadedPhotoData) { showToast('⚠️ Загрузи фото!'); return; }
+
+            const product = {
+                id: Date.now().toString(),
+                name: name,
+                photo: uploadedPhotoData,
+                emoji: getEmojiForProduct(name),
+                zone: null,
+                zoneCoords: null,
+                createdAt: new Date().toISOString()
+            };
+            products.push(product);
+            saveData();
+            renderProductGrid();
+            updateRoomMarkers();
+            nameInput.value = '';
+            uploadedPhotoData = null;
+            const img = document.getElementById('photoImg');
+            const placeholder = document.getElementById('photoPlaceholder');
+            img.style.display = 'none';
+            placeholder.style.display = 'block';
+            document.getElementById('photoInput').value = '';
+            showToast('✅ Товар добавлен! Выбери зону в 3D комнате 🏠');
+        };
+
+        function getEmojiForProduct(name) {
+            const lower = name.toLowerCase();
+            if (lower.includes('чайник')) return '🫖';
+            if (lower.includes('кружк')) return '☕';
+            if (lower.includes('ламп')) return '💡';
+            if (lower.includes('книг')) return '📚';
+            if (lower.includes('стол')) return '🪑';
+            if (lower.includes('стул')) return '🪑';
+            if (lower.includes('чашк')) return '🍵';
+            if (lower.includes('телефон') || lower.includes('смартфон')) return '📱';
+            if (lower.includes('ноутбук') || lower.includes('компьютер')) return '💻';
+            if (lower.includes('часы')) return '⌚';
+            if (lower.includes('ваз')) return '🏺';
+            if (lower.includes('цветок') || lower.includes('растение')) return '🪴';
+            if (lower.includes('коробк')) return '📦';
+            if (lower.includes('ключ')) return '🔑';
+            return '📦';
+        }
+
+        // ============ РЕНДЕР СЕТКИ ТОВАРОВ ============
+        function renderProductGrid() {
+            const grid = document.getElementById('productGrid');
+            if (products.length === 0) {
+                grid.innerHTML =
+                    '<p style="color:var(--text2);font-size:0.85rem;text-align:center;width:100%;">😴 Пока пусто... Добавь первый товар!</p>';
+                return;
+            }
+            grid.innerHTML = products.map(p => `
+            <div class="product-chip ${selectedProductForZone === p.id ? 'selected' : ''}"
+                 onclick="selectProductForZone('${p.id}')" title="Нажми чтобы выбрать для размещения">
+              <span class="emoji">${p.emoji}</span>
+              <span class="name">${p.name}</span>
+              ${p.zone ? `<span class="zone-tag">📍 ${p.zone.replace('zone_','Зона ').toUpperCase()}</span>` : '<span class="zone-tag" style="color:#ff9f43;">⚠️ Не размещён</span>'}
+            </div>
+          `).join('');
+        }
+
+        window.selectProductForZone = function(productId) {
+            if (selectedProductForZone === productId) {
+                selectedProductForZone = null;
+            } else {
+                selectedProductForZone = productId;
+            }
+            renderProductGrid();
+            highlightSelectedInRoom();
+            const product = products.find(p => p.id === productId);
+            if (product && !product.zone) {
+                showToast('👆 Теперь коснись зоны в 3D комнате!');
+            }
+        };
+
+        function highlightSelectedInRoom() {
+            updateRoomMarkers();
+        }
+
+        // ============ ЗОНЫ ============
+        const zoneDefinitions = {
+            zone_a: { name: 'Зона А', color: 0x23d160, position: [1.5, 1.0, -1.2], desc: 'Полка у стены' },
+            zone_b: { name: 'Зона Б', color: 0x0099ff, position: [-1.8, 0.6, 0.5], desc: 'Письменный стол' },
+            zone_c: { name: 'Зона В', color: 0xc44dff, position: [0.3, 1.6, 1.8], desc: 'Шкаф' },
+            zone_d: { name: 'Зона Г', color: 0xffd700, position: [-1.5, 0.2, -1.8], desc: 'Угол комнаты' },
+        };
+
+        document.getElementById('zoneBtns').addEventListener('click', function(e) {
+            if (e.target.classList.contains('zone-btn')) {
+                activeZone = e.target.dataset.zone;
+                document.querySelectorAll('.zone-btn').forEach(b => b.classList.remove('btn-primary'));
+                document.querySelectorAll('.zone-btn').forEach(b => b.classList.add('btn-outline'));
+                e.target.classList.remove('btn-outline');
+                e.target.classList.add('btn-primary');
+                if (selectedProductForZone) {
+                    placeProductInZone(selectedProductForZone, activeZone);
+                } else {
+                    showToast('⚠️ Сначала выбери товар из списка ниже!');
+                }
+                highlightZoneInRoom(activeZone);
+            }
+        });
+
+        function placeProductInZone(productId, zoneKey) {
+            const product = products.find(p => p.id === productId);
+            if (!product) return;
+            const zoneDef = zoneDefinitions[zoneKey];
+            product.zone = zoneKey;
+            product.zoneCoords = { x: zoneDef.position[0], y: zoneDef.position[1], z: zoneDef.position[2] };
+            saveData();
+            renderProductGrid();
+            updateRoomMarkers();
+            selectedProductForZone = null;
+            renderProductGrid();
+            showToast(`📍 "${product.name}" размещён в ${zoneDef.name}! 🎉`);
+        }
+
+        function highlightZoneInRoom(zoneKey) {
+            updateRoomMarkers();
+        }
+
+        // ============ 3D КОМНАТА (THREE.JS) ============
+        const roomContainer = document.getElementById('roomContainer');
+        let scene, camera, renderer, controls, roomGroup;
+        let zoneMarkers3D = [];
+        let productMarkers3D = [];
+
+        function initRoom3D() {
+            scene = new THREE.Scene();
+            scene.background = new THREE.Color(0x0d0d1a);
+            scene.fog = new THREE.Fog(0x0d0d1a, 3, 12);
+
+            const aspect = roomContainer.clientWidth / roomContainer.clientHeight;
+            camera = new THREE.PerspectiveCamera(55, aspect, 0.1, 30);
+            camera.position.set(4.5, 3.5, 5.5);
+            camera.lookAt(0, 0.6, 0);
+
+            renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true });
+            renderer.setSize(roomContainer.clientWidth, roomContainer.clientHeight);
+            renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+            renderer.shadowMap.enabled = true;
+            renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+            renderer.toneMapping = THREE.ACESFilmicToneMapping;
+            renderer.toneMappingExposure = 1.2;
+            roomContainer.appendChild(renderer.domElement);
+
+            controls = new OrbitControls(camera, renderer.domElement);
+            controls.target.set(0, 0.7, 0);
+            controls.enableDamping = true;
+            controls.dampingFactor = 0.12;
+            controls.minDistance = 2.5;
+            controls.maxDistance = 9;
+            controls.maxPolarAngle = Math.PI * 0.7;
+            controls.minPolarAngle = 0.2;
+            controls.update();
+            controls.touches = {
+                ONE: THREE.TOUCH.ROTATE,
+                TWO: THREE.TOUCH.DOLLY_PAN
+            };
+
+            roomGroup = new THREE.Group();
+            scene.add(roomGroup);
+
+            // Пол
+            const floorGeo = new THREE.PlaneGeometry(6, 6);
+            const floorMat = new THREE.MeshStandardMaterial({
+                color: 0x2a2a3a,
+                roughness: 0.4,
+                metalness: 0.3
+            });
+            const floor = new THREE.Mesh(floorGeo, floorMat);
+            floor.rotation.x = -Math.PI / 2;
+            floor.position.y = -0.05;
+            floor.receiveShadow = true;
+            roomGroup.add(floor);
+
+            // Сетка на полу
+            const gridHelper = new THREE.PolarGridHelper(3, 24, 16, 64, 0x444466, 0x333350);
+            gridHelper.position.y = 0.01;
+            roomGroup.add(gridHelper);
+
+            // Стены
+            const wallMaterial = new THREE.MeshStandardMaterial({
+                color: 0x1e1e32,
+                roughness: 0.7,
+                metalness: 0.1,
+                transparent: true,
+                opacity: 0.55,
+                side: THREE.DoubleSide
+            });
+            const wallPositions = [
+                { pos: [0, 1.5, -3], rot: [0, 0, 0], size: [6, 3, 0.15] },
+                { pos: [0, 1.5, 3], rot: [0, 0, 0], size: [6, 3, 0.15] },
+                { pos: [-3, 1.5, 0], rot: [0, Math.PI / 2, 0], size: [6, 3, 0.15] },
+            ];
+            wallPositions.forEach(w => {
+                const wallGeo = new THREE.BoxGeometry(...w.size);
+                const wall = new THREE.Mesh(wallGeo, wallMaterial);
+                wall.position.set(...w.pos);
+                wall.rotation.set(...w.rot);
+                wall.receiveShadow = true;
+                wall.castShadow = true;
+                roomGroup.add(wall);
+            });
+
+            // Потолок
+            const ceilingGeo = new THREE.PlaneGeometry(6, 6);
+            const ceilingMat = new THREE.MeshStandardMaterial({
+                color: 0x1a1a2e,
+                roughness: 0.8,
+                side: THREE.DoubleSide
+            });
+            const ceiling = new THREE.Mesh(ceilingGeo, ceilingMat);
+            ceiling.rotation.x = Math.PI / 2;
+            ceiling.position.y = 3;
+            roomGroup.add(ceiling);
+
+            // Освещение
+            const ambientLight = new THREE.AmbientLight(0x334466, 1.8);
+            scene.add(ambientLight);
+            const mainLight = new THREE.DirectionalLight(0xffeedd, 3.5);
+            mainLight.position.set(5, 8, 3);
+            mainLight.castShadow = true;
+            mainLight.shadow.mapSize.width = 1024;
+            mainLight.shadow.mapSize.height = 1024;
+            mainLight.shadow.camera.near = 0.5;
+            mainLight.shadow.camera.far = 30;
+            mainLight.shadow.camera.left = -8;
+            mainLight.shadow.camera.right = 8;
+            mainLight.shadow.camera.top = 8;
+            mainLight.shadow.camera.bottom = -8;
+            mainLight.shadow.bias = -0.0001;
+            scene.add(mainLight);
+
+            const accentLight1 = new THREE.PointLight(0xc44dff, 20, 6, 1.5);
+            accentLight1.position.set(2, 2.5, 1);
+            scene.add(accentLight1);
+
+            const accentLight2 = new THREE.PointLight(0x00e5ff, 15, 5, 1.5);
+            accentLight2.position.set(-2, 1.5, -1.5);
+            scene.add(accentLight2);
+
+            // Мебель (декоративные элементы)
+            addFurniture();
+
+            // Создаём маркеры зон
+            createZoneMarkers();
+
+            // Запускаем рендер
+            animateRoom();
+        }
+
+        function addFurniture() {
+            // Стол
+            const tableGroup = new THREE.Group();
+            const tableTop = new THREE.Mesh(
+                new THREE.BoxGeometry(1.4, 0.08, 0.9),
+                new THREE.MeshStandardMaterial({ color: 0x5c3d2e, roughness: 0.5, metalness: 0.2 })
+            );
+            tableTop.position.y = 0.6;
+            tableTop.castShadow = true;
+            tableTop.receiveShadow = true;
+            tableGroup.add(tableTop);
+            for (let i = 0; i < 4; i++) {
+                const leg = new THREE.Mesh(
+                    new THREE.CylinderGeometry(0.06, 0.06, 0.6, 8),
+                    new THREE.MeshStandardMaterial({ color: 0x3d2b1f, roughness: 0.6, metalness: 0.3 })
+                );
+                leg.position.set(i < 2 ? -0.55 : 0.55, 0.3, i % 2 === 0 ? -0.35 : 0.35);
+                leg.castShadow = true;
+                tableGroup.add(leg);
+            }
+            tableGroup.position.set(-1.8, 0, 0.5);
+            roomGroup.add(tableGroup);
+
+            // Полка
+            const shelfGroup = new THREE.Group();
+            for (let i = 0; i < 3; i++) {
+                const shelf = new THREE.Mesh(
+                    new THREE.BoxGeometry(1.6, 0.06, 0.5),
+                    new THREE.MeshStandardMaterial({ color: 0x8b7355, roughness: 0.5, metalness: 0.1 })
+                );
+                shelf.position.y = 0.5 + i * 0.65;
+                shelf.castShadow = true;
+                shelf.receiveShadow = true;
+                shelfGroup.add(shelf);
+            }
+            shelfGroup.position.set(1.5, 0, -1.2);
+            roomGroup.add(shelfGroup);
+
+            // Шкаф
+            const cabinet = new THREE.Mesh(
+                new THREE.BoxGeometry(1, 1.8, 0.6),
+                new THREE.MeshStandardMaterial({ color: 0x4a3728, roughness: 0.5, metalness: 0.2 })
+            );
+            cabinet.position.set(0.3, 0.9, 1.8);
+            cabinet.castShadow = true;
+            cabinet.receiveShadow = true;
+            roomGroup.add(cabinet);
+
+            // Ковёр
+            const rug = new THREE.Mesh(
+                new THREE.PlaneGeometry(1.8, 1.2),
+                new THREE.MeshStandardMaterial({ color: 0x884433, roughness: 0.9, metalness: 0 })
+            );
+            rug.rotation.x = -Math.PI / 2;
+            rug.position.set(0, 0.02, -0.5);
+            rug.receiveShadow = true;
+            roomGroup.add(rug);
+        }
+
+        function createZoneMarkers() {
+            // Удаляем старые
+            zoneMarkers3D.forEach(m => roomGroup.remove(m));
+            zoneMarkers3D = [];
+
+            Object.entries(zoneDefinitions).forEach(([key, def]) => {
+                const markerGroup = new THREE.Group();
+                // Сфера
+                const sphereGeo = new THREE.SphereGeometry(0.18, 16, 16);
+                const sphereMat = new THREE.MeshStandardMaterial({
+                    color: def.color,
+                    roughness: 0.3,
+                    metalness: 0.4,
+                    emissive: def.color,
+                    emissiveIntensity: 0.6
+                });
+                const sphere = new THREE.Mesh(sphereGeo, sphereMat);
+                sphere.castShadow = true;
+                markerGroup.add(sphere);
+
+                // Кольцо
+                const ringGeo = new THREE.TorusGeometry(0.24, 0.04, 8, 24);
+                const ringMat = new THREE.MeshStandardMaterial({
+                    color: def.color,
+                    roughness: 0.2,
+                    metalness: 0.5,
+                    emissive: def.color,
+                    emissiveIntensity: 0.8
+                });
+                const ring = new THREE.Mesh(ringGeo, ringMat);
+                ring.rotation.x = Math.PI / 2;
+                ring.position.y = -0.1;
+                markerGroup.add(ring);
+
+                markerGroup.position.set(...def.position);
+                markerGroup.userData = { zoneKey: key, color: def.color, baseY: def.position[1] };
+                roomGroup.add(markerGroup);
+                zoneMarkers3D.push(markerGroup);
+            });
+        }
+
+        function updateRoomMarkers() {
+            // Удаляем старые маркеры продуктов
+            productMarkers3D.forEach(m => roomGroup.remove(m));
+            productMarkers3D = [];
+
+            products.forEach(p => {
+                if (p.zoneCoords) {
+                    const markerGroup = new THREE.Group();
+                    const boxGeo = new THREE.BoxGeometry(0.25, 0.25, 0.25);
+                    const boxMat = new THREE.MeshStandardMaterial({
+                        color: 0xff6b9d,
+                        roughness: 0.3,
+                        metalness: 0.4,
+                        emissive: 0xff3377,
+                        emissiveIntensity: 0.7
+                    });
+                    const box = new THREE.Mesh(boxGeo, boxMat);
+                    box.castShadow = true;
+                    markerGroup.add(box);
+
+                    // Свечение
+                    const glowGeo = new THREE.SphereGeometry(0.22, 8, 8);
+                    const glowMat = new THREE.MeshBasicMaterial({
+                        color: 0xff6b9d,
+                        transparent: true,
+                        opacity: 0.35
+                    });
+                    const glow = new THREE.Mesh(glowGeo, glowMat);
+                    markerGroup.add(glow);
+
+                    markerGroup.position.set(p.zoneCoords.x, p.zoneCoords.y + 0.2, p.zoneCoords.z);
+                    markerGroup.userData = { productId: p.id, name: p.name, isProduct: true };
+                    roomGroup.add(markerGroup);
+                    productMarkers3D.push(markerGroup);
+
+                    // Если это выбранный товар - подсветим ярче
+                    if (p.id === selectedProductForZone) {
+                        const hlGeo = new THREE.SphereGeometry(0.3, 16, 16);
+                        const hlMat = new THREE.MeshBasicMaterial({
+                            color: 0xffffff,
+                            transparent: true,
+                            opacity: 0.5
+                        });
+                        const hl = new THREE.Mesh(hlGeo, hlMat);
+                        hl.name = 'highlight';
+                        markerGroup.add(hl);
+                    }
+                }
+            });
+        }
+
+        function animateRoom() {
+            requestAnimationFrame(animateRoom);
+            controls.update();
+            const time = Date.now() * 0.001;
+
+            // Анимация маркеров зон
+            zoneMarkers3D.forEach(m => {
+                m.position.y = m.userData.baseY + Math.sin(time * 2.5 + m.position.x) * 0.08;
+                m.children.forEach(c => {
+                    if (c.geometry && c.geometry.type === 'TorusGeometry') {
+                        c.rotation.z += 0.015;
+                    }
+                });
+            });
+
+            // Анимация маркеров продуктов
+            productMarkers3D.forEach(m => {
+                m.rotation.y += 0.02;
+                const glowChild = m.children.find(c => c.material && c.material.transparent && c.material
+                    .opacity < 0.5);
+                if (glowChild) {
+                    glowChild.scale.setScalar(1 + Math.sin(time * 4) * 0.2);
+                }
+                // Анимация highlight
+                const hl = m.children.find(c => c.name === 'highlight');
+                if (hl) {
+                    hl.scale.setScalar(1 + Math.sin(time * 6) * 0.3);
+                    hl.material.opacity = 0.3 + Math.sin(time * 6) * 0.25;
+                }
+            });
+
+            renderer.render(scene, camera);
+        }
+
+        // Обработчик клика по 3D комнате
+        roomContainer.addEventListener('click', function(e) {
+            if (currentRole !== 'manager') return;
+            if (!selectedProductForZone) return;
+
+            const rect = roomContainer.getBoundingClientRect();
+            const mouse = new THREE.Vector2(
+                ((e.clientX - rect.left) / rect.width) * 2 - 1,
+                -((e.clientY - rect.top) / rect.height) * 2 + 1
+            );
+
+            const raycaster = new THREE.Raycaster();
+            raycaster.setFromCamera(mouse, camera);
+
+            const allMarkers = [...zoneMarkers3D, ...productMarkers3D];
+            const intersects = raycaster.intersectObjects(allMarkers, true);
+
+            if (intersects.length > 0) {
+                let hitObject = intersects[0].object;
+                while (hitObject) {
+                    if (hitObject.userData && hitObject.userData.zoneKey) {
+                        const zoneKey = hitObject.userData.zoneKey;
+                        placeProductInZone(selectedProductForZone, zoneKey);
+                        activeZone = zoneKey;
+                        document.querySelectorAll('.zone-btn').forEach(b => {
+                            b.classList.remove('btn-primary');
+                            b.classList.add('btn-outline');
+                            if (b.dataset.zone === zoneKey) {
+                                b.classList.remove('btn-outline');
+                                b.classList.add('btn-primary');
+                            }
+                        });
+                        return;
+                    }
+                    hitObject = hitObject.parent;
+                }
+                // Если кликнули мимо зон
+                showToast('👆 Коснись цветной сферы-зоны!');
+            }
+        });
+
+        // Resize
+        window.addEventListener('resize', () => {
+            if (renderer && roomContainer) {
+                const aspect = roomContainer.clientWidth / roomContainer.clientHeight;
+                camera.aspect = aspect;
+                camera.updateProjectionMatrix();
+                renderer.setSize(roomContainer.clientWidth, roomContainer.clientHeight);
+            }
+        });
+
+        // ============ ПОИСК (КЛИЕНТ) ============
+        window.searchProducts = function() {
+            const query = document.getElementById('searchInput').value.trim().toLowerCase();
+            const resultsDiv = document.getElementById('searchResults');
+            const selectedCard = document.getElementById('selectedProductCard');
+
+            if (!query) {
+                resultsDiv.innerHTML = '';
+                selectedCard.style.display = 'none';
+                arTargetProduct = null;
+                return;
+            }
+
+            const matches = products.filter(p =>
+                p.name.toLowerCase().includes(query) &&
+                p.zone !== null
+            );
+
+            if (matches.length === 0) {
+                resultsDiv.innerHTML =
+                    '<span style="color:var(--text2);font-size:0.85rem;">😕 Ничего не найдено в комнате</span>';
+                selectedCard.style.display = 'none';
+                arTargetProduct = null;
+            } else {
+                resultsDiv.innerHTML = matches.map(p => `
+              <div class="search-result-item" onclick="selectSearchResult('${p.id}')">
+                ${p.emoji} ${p.name} <span style="font-size:0.7rem;color:var(--accent3);">📍 ${p.zone ? p.zone.replace('zone_','Зона ').toUpperCase() : ''}</span>
+              </div>
+            `).join('');
+            }
+        };
+
+        window.selectSearchResult = function(productId) {
+            const product = products.find(p => p.id === productId);
+            if (!product) return;
+            arTargetProduct = product;
+            const card = document.getElementById('selectedProductCard');
+            document.getElementById('selectedProductName').textContent = product.name;
+            document.getElementById('selectedProductEmoji').textContent = product.emoji || '📦';
+            document.getElementById('selectedProductZone').textContent =
+                product.zone ?
+                '📍 ' + (zoneDefinitions[product.zone]?.name || product.zone) + ' — ' + (zoneDefinitions[product
+                    .zone]?.desc || '') :
+                'Не размещён';
+            card.style.display = 'block';
+            card.style.animation = 'none';
+            card.offsetHeight;
+            card.style.animation = 'bounceIn 0.5s ease-out';
+            document.getElementById('searchResults').innerHTML = '';
+            document.getElementById('searchInput').value = product.name;
+            showToast('🎯 Товар выбран! Жми AR-навигацию 📱');
+        };
+
+        window.quickSearch = function(name) {
+            document.getElementById('searchInput').value = name;
+            searchProducts();
+            const matches = products.filter(p => p.name.toLowerCase().includes(name.toLowerCase()) && p.zone !== null);
+            if (matches.length > 0) {
+                selectSearchResult(matches[0].id);
+            }
+        };
+
+        function renderPopularGrid() {
+            const grid = document.getElementById('popularGrid');
+            const popularNames = ['Чайник', 'Кружка', 'Лампа', 'Книга'];
+            const popularEmojis = ['🫖', '☕', '💡', '📚'];
+            grid.innerHTML = popularNames.map((name, i) => {
+                const exists = products.some(p => p.name.toLowerCase().includes(name.toLowerCase()) && p
+                    .zone);
+                return `
+              <div class="product-chip" onclick="quickSearch('${name}')" style="${exists ? '' : 'opacity:0.5;'}">
+                <span class="emoji">${popularEmojis[i]}</span>
+                <span class="name">${name}</span>
+                <span style="font-size:0.6rem;color:${exists ? 'var(--success)' : 'var(--text2)'};">${exists ? '✅ В наличии' : '❌ Нет'}</span>
+              </div>
+            `;
+            }).join('');
+        }
+
+        // ============ AR НАВИГАЦИЯ ============
+        window.startAR = function() {
+            if (!arTargetProduct) {
+                showToast('⚠️ Сначала выбери товар!');
+                return;
+            }
+            if (!arTargetProduct.zoneCoords) {
+                showToast('⚠️ Товар не размещён в комнате!');
+                return;
+            }
+            const overlay = document.getElementById('arOverlay');
+            overlay.classList.add('active');
+            arActive = true;
+            document.getElementById('arFoundIndicator').classList.remove('show');
+            document.getElementById('arDistance').textContent = '📏 Поиск...';
+            initARCamera();
+        };
+
+        function initARCamera() {
+            const video = document.getElementById('arVideo');
+            if (arVideoStream) {
+                // Уже запущена
+                startARLoop();
+                return;
+            }
+            navigator.mediaDevices.getUserMedia({
+                video: {
+                    facingMode: 'environment',
+                    width: { ideal: 1280 },
+                    height: { ideal: 720 }
+                },
+                audio: false
+            }).then(stream => {
+                arVideoStream = stream;
+                video.srcObject = stream;
+                video.onloadedmetadata = () => {
+                    video.play();
+                    startARLoop();
+                    setupOrientationListener();
+                };
+            }).catch(err => {
+                console.warn('Камера недоступна, использую симуляцию:', err.message);
+                showToast('📱 Камера недоступна — симуляция');
+                startARLoop();
+                setupOrientationListener();
+            });
+        }
+
+        function setupOrientationListener() {
+            if (typeof DeviceOrientationEvent !== 'undefined') {
+                window.addEventListener('deviceorientation', handleOrientation, true);
+            }
+        }
+
+        function handleOrientation(event) {
+            if (event.alpha !== null) deviceOrientation.alpha = event.alpha;
+            if (event.beta !== null) deviceOrientation.beta = event.beta;
+            if (event.gamma !== null) deviceOrientation.gamma = event.gamma;
+        }
+
+        function startARLoop() {
+            if (arAnimationId) cancelAnimationFrame(arAnimationId);
+            const canvas = document.getElementById('arCanvas');
+            const ctx = canvas.getContext('2d');
+
+            function resizeCanvas() {
+                const container = document.getElementById('arCamera');
+                canvas.width = container.clientWidth;
+                canvas.height = container.clientHeight;
+            }
+            resizeCanvas();
+            window.addEventListener('resize', resizeCanvas);
+
+            function loop() {
+                if (!arActive) return;
+                ctx.clearRect(0, 0, canvas.width, canvas.height);
+                drawAROverlay(ctx, canvas.width, canvas.height);
+                updateARInfo();
+                arAnimationId = requestAnimationFrame(loop);
+            }
+            loop();
+        }
+
+        function drawAROverlay(ctx, w, h) {
+            if (!arTargetProduct || !arTargetProduct.zoneCoords) return;
+
+            // Симулируем направление на товар
+            const target = arTargetProduct.zoneCoords;
+            // "Пользователь" находится в точке (0, 0, -3) - вход в комнату
+            const userPos = { x: 0, y: 0.5, z: -3 };
+            const dx = target.x - userPos.x;
+            const dy = target.y - userPos.y;
+            const dz = target.z - userPos.z;
+            const distance = Math.sqrt(dx * dx + dy * dy + dz * dz);
+
+            // Угол по горизонтали (азимут)
+            const azimuth = Math.atan2(dx, dz) * (180 / Math.PI); // -180 до 180
+            // Угол по вертикали
+            const elevation = Math.atan2(dy, Math.sqrt(dx * dx + dz * dz)) * (180 / Math.PI);
+
+            // Текущая ориентация устройства
+            let currentHeading = deviceOrientation.alpha || 0;
+            // Нормализуем
+            const headingDiff = ((azimuth - currentHeading + 540) % 360) - 180; // -180 до 180
+
+            const isAligned = Math.abs(headingDiff) < 15;
+            const isClose = distance < 2.0;
+            const isFound = isAligned && isClose;
+
+            // Рисуем прицел
+            const cx = w / 2;
+            const cy = h / 2;
+
+            // Смещение прицела в зависимости от headingDiff
+            const offsetX = (headingDiff / 60) * (w * 0.4);
+            const targetX = cx + offsetX;
+            const targetY = cy - (elevation / 40) * (h * 0.35);
+
+            // Линии прицела
+            ctx.strokeStyle = isAligned ? 'rgba(35,209,96,0.9)' : 'rgba(255,255,255,0.6)';
+            ctx.lineWidth = isAligned ? 3 : 2;
+            ctx.setLineDash([8, 4]);
+            ctx.beginPath();
+            ctx.moveTo(targetX - 50, targetY);
+            ctx.lineTo(targetX - 20, targetY);
+            ctx.moveTo(targetX + 20, targetY);
+            ctx.lineTo(targetX + 50, targetY);
+            ctx.moveTo(targetX, targetY - 50);
+            ctx.lineTo(targetX, targetY - 20);
+            ctx.moveTo(targetX, targetY + 20);
+            ctx.lineTo(targetX, targetY + 50);
+            ctx.stroke();
+            ctx.setLineDash([]);
+
+            // Уголки
+            const cornerSize = 18;
+            ctx.strokeStyle = isFound ? '#23d160' : isAligned ? '#ffd700' : '#ffffff';
+            ctx.lineWidth = isFound ? 4 : 2.5;
+            [
+                [targetX - 35, targetY - 35, 1, 1],
+                [targetX + 35, targetY - 35, -1, 1],
+                [targetX - 35, targetY + 35, 1, -1],
+                [targetX + 35, targetY + 35, -1, -1]
+            ].forEach(([cx2, cy2, dx, dy]) => {
+                ctx.beginPath();
+                ctx.moveTo(cx2, cy2 + dy * cornerSize);
+                ctx.lineTo(cx2, cy2);
+                ctx.lineTo(cx2 + dx * cornerSize, cy2);
+                ctx.stroke();
+            });
+
+            // Центральная точка
+            const glowRadius = isFound ? 30 : isAligned ? 18 : 10;
+            const glowGrad = ctx.createRadialGradient(targetX, targetY, 0, targetX, targetY, glowRadius);
+            if (isFound) {
+                glowGrad.addColorStop(0, 'rgba(35,209,96,1)');
+                glowGrad.addColorStop(0.3, 'rgba(35,209,96,0.7)');
+                glowGrad.addColorStop(1, 'rgba(35,209,96,0)');
+            } else if (isAligned) {
+                glowGrad.addColorStop(0, 'rgba(255,215,0,0.9)');
+                glowGrad.addColorStop(0.4, 'rgba(255,215,0,0.5)');
+                glowGrad.addColorStop(1, 'rgba(255,215,0,0)');
+            } else {
+                glowGrad.addColorStop(0, 'rgba(255,255,255,0.7)');
+                glowGrad.addColorStop(0.5, 'rgba(255,255,255,0.3)');
+                glowGrad.addColorStop(1, 'rgba(255,255,255,0)');
+            }
+            ctx.fillStyle = glowGrad;
+            ctx.beginPath();
+            ctx.arc(targetX, targetY, glowRadius, 0, Math.PI * 2);
+            ctx.fill();
+
+            // Точка в центре
+            ctx.fillStyle = isFound ? '#23d160' : isAligned ? '#ffd700' : '#fff';
+            ctx.beginPath();
+            ctx.arc(targetX, targetY, isFound ? 7 : 4, 0, Math.PI * 2);
+            ctx.fill();
+
+            // Стрелка-подсказка если не выровнено
+            if (!isAligned && Math.abs(headingDiff) > 15) {
+                const arrowX = cx + (headingDiff > 0 ? w * 0.38 : -w * 0.38);
+                const arrowY = cy;
+                ctx.fillStyle = '#ff9f43';
+                ctx.font = 'bold 36px sans-serif';
+                ctx.textAlign = 'center';
+                ctx.fillText(headingDiff > 0 ? '👉' : '👈', arrowX, arrowY);
+                // Текст подсказки
+                ctx.fillStyle = '#ffffff';
+                ctx.font = 'bold 14px Nunito, sans-serif';
+                ctx.fillText('Поверни камеру', cx, arrowY + 45);
+            }
+
+            if (isFound) {
+                document.getElementById('arFoundIndicator').classList.add('show');
+                // Рисуем конфетти
+                for (let i = 0; i < 20; i++) {
+                    const fx = targetX + (Math.random() - 0.5) * 200;
+                    const fy = targetY + (Math.random() - 0.5) * 200;
+                    const colors = ['#ff6b9d', '#ffd700', '#23d160', '#c44dff', '#00e5ff'];
+                    ctx.fillStyle = colors[Math.floor(Math.random() * colors.length)];
+                    ctx.beginPath();
+                    ctx.arc(fx, fy, Math.random() * 5 + 2, 0, Math.PI * 2);
+                    ctx.fill();
+                }
+            } else {
+                document.getElementById('arFoundIndicator').classList.remove('show');
+            }
+        }
+
+        function updateARInfo() {
+            if (!arTargetProduct || !arTargetProduct.zoneCoords) return;
+            const target = arTargetProduct.zoneCoords;
+            const userPos = { x: 0, y: 0.5, z: -3 };
+            const dx = target.x - userPos.x;
+            const dy = target.y - userPos.y;
+            const dz = target.z - userPos.z;
+            const distance = Math.sqrt(dx * dx + dy * dy + dz * dz);
+            const azimuth = Math.atan2(dx, dz) * (180 / Math.PI);
+            const currentHeading = deviceOrientation.alpha || 0;
+            const headingDiff = ((azimuth - currentHeading + 540) % 360) - 180;
+
+            document.getElementById('arDistance').textContent = '📏 ~' + distance.toFixed(1) + 'м';
+            const arrow = document.getElementById('arCompassArrow');
+            arrow.style.transform = `rotate(${-headingDiff}deg)`;
+            if (Math.abs(headingDiff) < 15) {
+                arrow.textContent = '🎯';
+                arrow.style.color = '#23d160';
+            } else {
+                arrow.textContent = '⬆️';
+                arrow.style.color = 'var(--accent)';
+            }
+        }
+
+        window.closeAR = function() {
+            arActive = false;
+            if (arAnimationId) cancelAnimationFrame(arAnimationId);
+            arAnimationId = null;
+            document.getElementById('arOverlay').classList.remove('active');
+            document.getElementById('arFoundIndicator').classList.remove('show');
+            window.removeEventListener('deviceorientation', handleOrientation);
+            // Останавливаем видео
+            if (arVideoStream) {
+                arVideoStream.getTracks().forEach(t => t.stop());
+                arVideoStream = null;
+            }
+            document.getElementById('arVideo').srcObject = null;
+            showToast('👋 AR режим выключен');
+        };
+        document.getElementById('arClose').addEventListener('click', window.closeAR);
+
+        // ============ СОХРАНЕНИЕ ДАННЫХ ============
+        function saveData() {
+            localStorage.setItem('ar_find_products', JSON.stringify(products));
+        }
+
+        // ============ ИНИЦИАЛИЗАЦИЯ ============
+        function init() {
+            initRoom3D();
+            renderProductGrid();
+            updateRoomMarkers();
+            renderPopularGrid();
+            // По умолчанию режим менеджера
+            document.getElementById('managerScreen').classList.add('active');
+            document.getElementById('clientScreen').classList.remove('active');
+            document.getElementById('roleBadge').classList.add('manager-active');
+            document.getElementById('roleBadge').textContent = '👔 Менеджер';
+            currentRole = 'manager';
+            // Активируем первую зону по умолчанию
+            const firstZoneBtn = document.querySelector('.zone-btn');
+            if (firstZoneBtn) {
+                firstZoneBtn.classList.remove('btn-outline');
+                firstZoneBtn.classList.add('btn-primary');
+                activeZone = firstZoneBtn.dataset.zone;
+            }
+        }
+
+        init();
+
+        // Экспорт функций в глобальную область
+        window.addProduct = window.addProduct;
+        window.selectProductForZone = window.selectProductForZone;
+        window.searchProducts = window.searchProducts;
+        window.selectSearchResult = window.selectSearchResult;
+        window.quickSearch = window.quickSearch;
+        window.startAR = window.startAR;
+        window.closeAR = window.closeAR;
+        window.toggleRole = window.toggleRole;
+        window.handlePhotoUpload = window.handlePhotoUpload;
+
+        console.log('✨🏠 AR-Find готов! Выбери роль и начни работу.');
+        console.log('👔 Менеджер: добавляй товары, размещай в 3D комнате');
+        console.log('🛒 Клиент: ищи товары и запускай AR-навигацию');
+        console.log('💡 Совет: поворачивай 3D комнату пальцем, приближай двумя пальцами!');
+    </script>
+</body>
+</html>
